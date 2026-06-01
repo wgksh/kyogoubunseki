@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>競合現状分析（銀行）</title>
+<style>
+  :root{
+    --bg:#f5f5f7; --card:#fff; --ink:#1d1d1f; --sub:#6e6e73; --line:#e3e3e6;
+    --blue:#0071e3; --mega:#0071e3; --net:#34c759; --chal:#af52de; --neg:#ff3b30;
+    --shadow:0 2px 14px rgba(0,0,0,.06);
+  }
+  *{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;
+    line-height:1.5;letter-spacing:.01em}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px 80px}
+  header{text-align:center;padding:50px 22px 22px}
+  header h1{margin:0;font-size:38px;font-weight:700;letter-spacing:-.02em}
+  header p{margin:8px 0 0;color:var(--sub);font-size:15.5px}
+  .seg{display:flex;gap:2px;background:#e9e9ec;border-radius:13px;padding:3px;
+    margin:24px auto 0;width:max-content;max-width:100%;flex-wrap:wrap;justify-content:center}
+  .seg button{border:none;background:transparent;color:var(--sub);font-size:13.5px;font-weight:500;
+    padding:8px 16px;border-radius:10px;cursor:pointer;transition:.15s}
+  .seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  section{display:none}
+  section.show{display:block;animation:f .3s ease}
+  @keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+  h2.sec{font-size:13px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;margin:36px 0 14px}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:820px){.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:20px;padding:22px;box-shadow:var(--shadow);position:relative}
+  .dotc{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:7px;vertical-align:middle}
+  .cat{font-size:12px;font-weight:600;color:var(--sub)}
+  .card h3{margin:6px 0 2px;font-size:20px;font-weight:700;letter-spacing:-.01em}
+  .card .tag{color:var(--sub);font-size:13px;margin-bottom:14px}
+  .bignum{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 2px}
+  .bignum .n{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+  .bignum .u{font-size:12px;color:var(--sub);margin-top:2px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 0}
+  .chip{font-size:12px;padding:5px 10px;border-radius:20px;background:#f0f0f3;color:#3a3a3c}
+  .topic{margin-top:13px;font-size:12.5px;color:var(--sub);padding-top:11px;border-top:1px solid var(--line)}
+  .copybtn{position:absolute;top:18px;right:18px;background:#f0f0f3;border:none;color:var(--sub);
+    width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:13px}
+  .copybtn:hover{background:var(--blue);color:#fff}.copybtn.done{background:var(--net);color:#fff}
+  .hero{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px}
+  @media(max-width:820px){.hero{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:#fff;border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+  .stat .v{font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .stat .l{font-size:12px;color:var(--sub);margin-top:4px}
+  .chartcard{background:#fff;border-radius:20px;padding:22px 24px;box-shadow:var(--shadow)}
+  .chartcard h3{margin:0 0 2px;font-size:16.5px;font-weight:700}
+  .chartcard .cap{font-size:12px;color:var(--sub);margin-bottom:12px}
+  .src{font-size:11px;color:var(--sub);margin-top:12px;padding-top:10px;border-top:1px solid var(--line);line-height:1.7}
+  .src a{color:var(--blue);text-decoration:none}.src a:hover{text-decoration:underline}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:11px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{font-size:11px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  td.bank{font-weight:600;white-space:nowrap}
+  td.num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .note{font-size:11.5px;color:var(--sub);text-align:center;margin:22px 0 0}
+  .llm-intro{background:#fff;border-radius:20px;padding:24px;box-shadow:var(--shadow);text-align:center;margin-bottom:16px}
+  .llm-intro p{margin:0 auto 16px;color:var(--sub);font-size:13.5px;max-width:560px}
+  .bigcopy{background:var(--blue);color:#fff;border:none;padding:12px 24px;border-radius:980px;cursor:pointer;font-size:14px;font-weight:600;margin:0 5px}
+  .bigcopy.alt{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+  .bigcopy.done{background:var(--net)}
+  textarea{width:100%;height:320px;background:#fff;color:#3a3a3c;border:1px solid var(--line);border-radius:16px;padding:16px;font-family:"SF Mono","Consolas",monospace;font-size:12px;line-height:1.5;resize:vertical}
+  footer{color:var(--sub);font-size:11.5px;margin-top:40px;text-align:center}
+  .legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin-top:16px}
+  .legend span{display:flex;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>競合現状分析｜銀行</h1>
+  <p>メガバンク・ネット銀行・デジタルバンク　IRベース定量比較ダッシュボード</p>
+  <div class="seg" id="seg">
+    <button class="active" data-t="overview">概要</button>
+    <button data-t="charts">比較グラフ</button>
+    <button data-t="cards">各行</button>
+    <button data-t="table">指標一覧</button>
+    <button data-t="llm">LLM出力</button>
+  </div>
+  <div class="legend">
+    <span><i class="dotc" style="background:var(--mega)"></i>メガバンク</span>
+    <span><i class="dotc" style="background:var(--net)"></i>ネット銀行</span>
+    <span><i class="dotc" style="background:var(--chal)"></i>デジタルバンク</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <section id="overview" class="show">
+    <h2 class="sec">市場のいま（FY2024 / 2025年3月期）</h2>
+    <div class="hero">
+      <div class="stat"><div class="v" style="color:var(--mega)">1.86<span style="font-size:17px">兆円</span></div><div class="l">MUFG 当期純利益（最大）</div></div>
+      <div class="stat"><div class="v" style="color:var(--net)">508<span style="font-size:17px">億円</span></div><div class="l">楽天銀行 純利益（ネット首位）</div></div>
+      <div class="stat"><div class="v" style="color:var(--net)">+47.5<span style="font-size:17px">%</span></div><div class="l">楽天銀行 純利益成長率</div></div>
+      <div class="stat"><div class="v" style="color:var(--neg)">−88<span style="font-size:17px">億円</span></div><div class="l">みんなの銀行 最終損益</div></div>
+    </div>
+    <h2 class="sec">3つの構造変化</h2>
+    <div class="grid g3">
+      <div class="card"><h3 style="font-size:17px">利上げで最高益</h3><div class="tag" style="margin:0">3メガが揃って最高益。SMFG初の1兆円超、みずほ+30%。資金利益が急拡大。</div></div>
+      <div class="card"><h3 style="font-size:17px">経済圏の再編</h3><div class="tag" style="margin:0">住信SBIがドコモ傘下で「d NEOBANK」化。通信×金融の競争が激化。</div></div>
+      <div class="card"><h3 style="font-size:17px">二極化</h3><div class="tag" style="margin:0">楽天・auじぶんが高成長の一方、ソニーは減益、みんなの銀行は先行投資で赤字継続。</div></div>
+    </div>
+    <p class="note">出典：各社IR（2025年3月期 決算）＋ NotebookLM「競合現状分析（銀行）」。各グラフ下に個別の出典リンクを掲載。</p>
+  </section>
+
+  <section id="charts">
+    <div class="grid" id="chart-area"></div>
+    <p class="note">数値は各社IR開示に基づく（FY2024＝2025年3月期、預金・口座は直近press）。定義・時点は各社で異なります。</p>
+  </section>
+
+  <section id="cards">
+    <h2 class="sec">メガバンク</h2><div class="grid g3" id="mega-cards"></div>
+    <h2 class="sec">ネット銀行</h2><div class="grid g2" id="net-cards"></div>
+    <h2 class="sec">デジタルバンク</h2><div class="grid g2" id="chal-cards"></div>
+  </section>
+
+  <section id="table">
+    <h2 class="sec">主要指標一覧（FY2024）</h2>
+    <div class="chartcard" style="padding:8px 16px;overflow-x:auto"><table id="cmp"></table></div>
+    <p class="note">「—」はソースに数値記載なし。純利益・総資産はFY2024、預金・口座は直近press。</p>
+  </section>
+
+  <section id="llm">
+    <h2 class="sec">別のLLMへ貼り付け</h2>
+    <div class="llm-intro">
+      <p>構造化済みの分析テキストをコピーして、ChatGPT・Gemini・Claude等で追加分析を依頼できます。</p>
+      <button class="bigcopy" id="copyAll">全データをコピー</button>
+      <button class="bigcopy alt" id="copyPrompt">プロンプト付きでコピー</button>
+    </div>
+    <textarea id="llmText" spellcheck="false"></textarea>
+  </section>
+
+  <footer>本資料は現状把握を目的とした要約であり、投資・経営判断を保証するものではありません。最終更新 2026-06-01</footer>
+</div>
+
+<script>
+const C={mega:"#0071e3",net:"#34c759",chal:"#af52de",neg:"#ff3b30"};
+/* ---------- bank profile data ---------- */
+const MEGA=[
+{n:"三菱UFJ FG",cat:"メガバンク",col:"var(--mega)",tag:"国内最大の総合金融グループ",
+ big:[["1.86兆","純利益"],["413兆","総資産"],["3,300万","個人口座"]],
+ chips:["国内最大の基盤","PFグローバル1位","モルガン提携"],
+ topic:"FY2024純利益1兆8,629億円・総資産413兆円。OpenAI提携でAIネイティブ化。",
+ pos:["国内最大の顧客基盤とバランスシート規模","プロジェクトファイナンスでグローバル1位","モルガン・スタンレー提携『アライアンス2.0』"],
+ neg:["政策保有株売却益に頼らない利益成長が課題","外貨流動性の機動的調整が必要"],
+ svc:["OpenAI提携でAI業務実装250件超","『エムット』で口座開設率1.7倍","銀信証プラットフォーム統合"],
+ rate:"政策金利0.25%上昇ごとに約+1,800億円の収益感応度。",
+ perf:"FY2024純利益1兆8,629億円、総資産413.1兆円。"},
+{n:"三井住友 FG",cat:"メガバンク",col:"var(--mega)",tag:"アジア重視・デジタル先行",
+ big:[["1.18兆","純利益"],["306兆","総資産"],["—","口座"]],
+ chips:["初の1兆円超","アジア展開","ROE15%目標"],
+ topic:"FY2024純利益1兆1,779億円（+22%、邦銀初の1兆円超）。総資産306兆円。",
+ pos:["デジタル・AI投資でデジタルバンキング優位","SMBC連携で日系・多国籍企業取引を拡大","アジア（VPBank/YES BANK等）へ出資・連携"],
+ neg:["保守的な財務対応を継続","預金・口座数の具体開示が限定的"],
+ svc:["デジタル・AIへの継続投資","非対面チャネルで顧客基盤拡大","アジア戦略的パートナーバンク経由の成長"],
+ rate:"ROE欧米並み15%を目標。",
+ perf:"FY2024純利益1兆1,779億円（+22%）、業務純益1兆7,193億円、総資産306.3兆円。"},
+{n:"みずほ FG",cat:"メガバンク",col:"var(--mega)",tag:"非金利ビジネスで構造転換",
+ big:[["8,854億","純利益"],["283兆","総資産"],["13.1%","CET1比率"]],
+ chips:["+30.4%増益","手数料比率最高","DCM/ECM首位"],
+ topic:"FY2024純利益8,854億円（+30.4%）。FY2025は初の1兆円突破が視野。",
+ pos:["手数料収入比率が3メガ最高水準","CET1比率13.1%で自己資本が最高水準","ROE改善幅・総還元性向でトップ"],
+ neg:["資金利益依存からの転換が継続課題","リテール基盤の開示が限定的"],
+ svc:["DCM・ECMリーグテーブルで国内首位","資産運用・証券ビジネス強化","投資銀行・アセットマネジメント拡大"],
+ rate:"預貸金利鞘改善で資金利益+18%。",
+ perf:"FY2024純利益8,854億円（+30.4%）、総資産283.3兆円。"}
+];
+const NET=[
+{n:"楽天銀行",cat:"ネット銀行",col:"var(--net)",tag:"楽天経済圏／口座数No.1",
+ big:[["508億","純利益"],["1,763万","口座"],["13.29兆","預金"]],
+ chips:["ネット銀首位","+47.5%増益","運用多様"],
+ topic:"FY2024純利益508億円(+47.5%)、経常収益1,845億円(+33.7%)。",
+ pos:["ネット銀で口座数・預金とも最大","住宅ローンに加えカード信託・カードローン等で運用が多様","利益成長率・金利収益で他行を圧倒"],
+ neg:["楽天グループ全体の財務動向の影響","金利競争・ポイント原資の負担"],
+ svc:["楽天証券マネーブリッジ連携","給与・振込で楽天ポイント","証券・カード・ローンの一体提供"],
+ rate:"優遇で普通預金 最大年0.64%水準。",
+ perf:"FY2024純利益508億円(+47.5%)、口座1,763万・預金13.29兆円。"},
+{n:"住信SBI（d NEOBANK）",cat:"ネット銀行",col:"var(--net)",tag:"ドコモ傘下・BaaS/NEOBANK",
+ big:[["281億","純利益"],["825万","口座"],["11兆超","預金"]],
+ chips:["ROE17.5%","住宅ローン7.7兆","ドコモ傘下"],
+ topic:"FY2024純利益281億円、ROE17.5%。2025/10にドコモ連結子会社化＝『d NEOBANK』。",
+ pos:["住宅ローン残高7.7兆円が貸出の中核","ROE17.5%と高い資本効率","BaaSとドコモ経済圏で成長"],
+ neg:["貸出が住宅ローンに集中","親会社変更に伴う移行"],
+ svc:["『d NEOBANK』へ再ブランド","SBIハイブリッド預金（SBI証券連携）","目的別口座 最大10口座"],
+ rate:"普通預金 最大年0.31%水準。",
+ perf:"FY2024純利益281億円・経常利益381億円・ROE17.5%、預金11兆円超。"},
+{n:"auじぶん銀行",cat:"ネット銀行",col:"var(--net)",tag:"au/KDDI経済圏・高成長",
+ big:[["147億","純利益"],["714万","口座"],["5.5兆","預金"]],
+ chips:["+21%増益","au経済圏","金利最大0.65%"],
+ topic:"FY2024純利益146.6億円(+21%)。口座714万・預金5.5兆円（2026/1）。",
+ pos:["au/KDDI・Pontaの経済圏と強固に連携","口座・預金とも急成長","条件達成で高い優遇金利"],
+ neg:["預金規模はなお中位","通信事業との連携依存"],
+ svc:["auマネーコネクト・Ponta連携","証券・カードと一体","住宅ローン・外貨を拡充"],
+ rate:"ステージ制で普通預金 最大年0.65%。",
+ perf:"FY2024純利益146.6億円(+21%)、口座714万・預金5.5兆円。"},
+{n:"PayPay銀行",cat:"ネット銀行",col:"var(--net)",tag:"PayPay経済圏・口座数2位",
+ big:[["81億","純利益"],["900万","口座"],["1.9兆","預金"]],
+ chips:["+14.3%増益","最速成長","決済親和"],
+ topic:"FY2024純利益80.6億円(+14.3%)。口座900万突破（2025/4、1年で+100万）。",
+ pos:["PayPay経済圏・SBグループ連携","口座成長スピードが史上最速","決済との親和性"],
+ neg:["口座数比で預金単価が低い","資産形成層の取り込みが課題"],
+ svc:["PayPayアプリ連携","『預金革命』など高金利施策","決済口座としての利便性"],
+ rate:"円＋米ドル併用で最大2.0%の特別プログラム。",
+ perf:"FY2024純利益80.6億円(+14.3%)、口座900万・預金1.91兆円。"},
+{n:"ソニー銀行",cat:"ネット銀行",col:"var(--net)",tag:"外貨・資産運用に強み",
+ big:[["155億","純利益"],["200万","口座"],["4.5兆","預金"]],
+ chips:["−46.5%減益","外貨シェア12%","満足度1位"],
+ topic:"FY2024純利益154.8億円(−46.5%)。外貨預金7,362億円・国内シェア12%超。",
+ pos:["外貨預金で国内シェア12%超","オリコン顧客満足度で総合1位","住宅ローン・資産運用の高満足"],
+ neg:["FY2024は前年比で大幅減益","口座規模は楽天・PayPayより小"],
+ svc:["外貨・FX・投信など資産運用","住宅ローン残高3.65兆円","アプリで運用管理"],
+ rate:"普通預金 年0.30%。外貨運用に強み。",
+ perf:"FY2024純利益154.8億円(−46.5%)、経常収益1,185億円(+16.3%)、預金4.54兆円。"}
+];
+const CHAL=[
+{n:"みんなの銀行",cat:"デジタルバンク",col:"var(--chal)",tag:"国内初のデジタルバンク／BaaS",
+ big:[["−88億","最終損益"],["130万","口座"],["331億","預金"]],
+ chips:["赤字継続","BaaS/B2B2X","貸出+90%"],
+ topic:"FY2024最終損益−88億円（前期−93億）。黒字化目標は2027年度へ延期。",
+ pos:["フルクラウド・APIの内製開発力","パートナーが免許不要で銀行機能を組込み","スマホ完結UXで若年層を開拓"],
+ neg:["先行投資で赤字継続、黒字化は2027年度へ延期","ローン残高の伸び悩み"],
+ svc:["BaaS-API（振込・デビット・ローン等）","パートナー支店（ピクシブ支店など）","Web3・ステーブルコインへ挑戦"],
+ rate:"個人プレミアム手数料＋法人パートナー収益が柱。",
+ perf:"FY2024最終損益−88億円、口座130万、預金331億円、貸出228億円(+約90%)。"}
+];
+const ALL=[...MEGA,...NET,...CHAL];
+
+/* ---------- source links ---------- */
+const S={
+ mufg:["MUFG 2024年度データブック","https://www.mufg.jp/dam/ir/presentation/2024/pdf/databook2503.pdf"],
+ smfg:["三井住友FG 2025年3月期 決算短信","https://www.smfg.co.jp/investor/financial/latest_statement/2025_3/2025_fy_01.pdf"],
+ mizuho:["みずほFG 2025年3月期 決算","https://www.mizuho-fg.co.jp/investors/financial/tanshin/pdf/data2503_fy.pdf"],
+ raku:["楽天銀行 2025年3月期 決算説明会資料","https://www.rakuten-bank.co.jp/corp/investors/financial/data.html"],
+ rakuP:["楽天銀行 預金13兆円突破","https://corp.rakuten.co.jp/news/press/2026/0105_03.html"],
+ sbi:["住信SBIネット銀行 決算（SBIグループ）","https://www.sbigroup.co.jp/investors/disclosure/netbank/"],
+ sbiP:["住信SBI 預金11兆円突破","https://www.sbigroup.co.jp/news/2025/0805_15645.html"],
+ ppb:["PayPay銀行 2025年3月期 財務諸表","https://www.paypay-bank.co.jp/company/financial/2025.pdf"],
+ ppbP:["PayPay銀行 900万口座突破","https://www.paypay-bank.co.jp/company/press/2025/0501.html"],
+ sony:["ソニー銀行 2025年3月期 決算の概要","https://sonybank.jp/corporate/pdf/financialresults/SB-FY2024.pdf"],
+ sonyP:["ソニー銀行 外貨預金7,000億円","https://sonybank.jp/corporate/disclosure/press/2025/0207-01.html"],
+ jibun:["auじぶん銀行 2025年3月期 財務諸表","https://www.jibunbank.co.jp/corporate/financial_information/pdf/statement_20250514.pdf"],
+ jibunP:["auじぶん銀行 預金5兆円突破","https://www.jibunbank.co.jp/corporate/news/2025/0812_01.html"],
+ minna:["みんなの銀行（ふくおかFG 2025年3月期決算）","https://corporate.minna-no-ginko.com/information/corporate/2025/05/12/678/"],
+ minnaB:["Business Insider みんなの銀行黒字化の道筋","https://www.businessinsider.jp/article/2507-minnano-ginko-roadmap-to-profitability/"],
+ kinri:["ネット銀行 普通預金金利ランキング（株探）","https://kabutan.jp/hikaku/netbank-hutu_ranking/"]
+};
+
+/* ---------- chart definitions ---------- */
+const CHARTS=[
+ {t:"当期純利益｜メガバンク",c:"単位：兆円　FY2024（2025年3月期）",u:"兆",
+  d:[{n:"三菱UFJ FG",v:1.86,c:C.mega},{n:"三井住友 FG",v:1.18,c:C.mega},{n:"みずほ FG",v:0.89,c:C.mega}],
+  s:[S.mufg,S.smfg,S.mizuho]},
+ {t:"当期純利益｜ネット・デジタル",c:"単位：億円　FY2024（みんなの銀行は最終損益）",u:"億",
+  d:[{n:"楽天銀行",v:508,c:C.net},{n:"住信SBI",v:281,c:C.net},{n:"ソニー銀行",v:155,c:C.net},{n:"auじぶん",v:147,c:C.net},{n:"PayPay銀行",v:81,c:C.net},{n:"みんなの銀行",v:-88,c:C.neg}],
+  s:[S.raku,S.sbi,S.sony,S.jibun,S.ppb,S.minna]},
+ {t:"純利益 前年比成長率",c:"単位：%　FY2024（2025年3月期）",u:"%",
+  d:[{n:"楽天銀行",v:47.5,c:C.net},{n:"みずほ FG",v:30.4,c:C.mega},{n:"三井住友 FG",v:22,c:C.mega},{n:"auじぶん",v:21,c:C.net},{n:"PayPay銀行",v:14.3,c:C.net},{n:"ソニー銀行",v:-46.5,c:C.neg}],
+  s:[S.raku,S.mizuho,S.smfg,S.jibun,S.ppb,S.sony]},
+ {t:"総資産｜メガバンク",c:"単位：兆円　FY2024期末",u:"兆",
+  d:[{n:"三菱UFJ FG",v:413,c:C.mega},{n:"三井住友 FG",v:306,c:C.mega},{n:"みずほ FG",v:283,c:C.mega}],
+  s:[S.mufg,S.smfg,S.mizuho]},
+ {t:"預金残高",c:"単位：兆円　MUFGは円預金、ネット銀行は単体預金残高（直近）",u:"兆",
+  d:[{n:"三菱UFJ(円預金)",v:174,c:C.mega},{n:"楽天銀行",v:13.29,c:C.net},{n:"住信SBI",v:11,c:C.net},{n:"auじぶん",v:5.5,c:C.net},{n:"ソニー銀行",v:4.54,c:C.net},{n:"PayPay銀行",v:1.91,c:C.net}],
+  s:[S.mufg,S.rakuP,S.sbiP,S.jibunP,S.sonyP,S.ppbP]},
+ {t:"口座数",c:"単位：万口座　MUFGは個人口座数",u:"万",
+  d:[{n:"三菱UFJ(個人)",v:3300,c:C.mega},{n:"楽天銀行",v:1763,c:C.net},{n:"PayPay銀行",v:900,c:C.net},{n:"住信SBI",v:825,c:C.net},{n:"auじぶん",v:714,c:C.net},{n:"ソニー銀行",v:200,c:C.net},{n:"みんなの銀行",v:130,c:C.chal}],
+  s:[S.mufg,S.rakuP,S.ppbP,S.sbiP,S.jibunP,S.sonyP,S.minna]},
+ {t:"普通預金 優遇金利（上限）",c:"単位：%　条件達成時の上限。PayPayは円＋米ドル併用の特別プログラム",u:"%",
+  d:[{n:"PayPay(預金革命)",v:2.0,c:C.net},{n:"auじぶん",v:0.65,c:C.net},{n:"楽天銀行",v:0.64,c:C.net},{n:"住信SBI",v:0.31,c:C.net},{n:"ソニー銀行",v:0.30,c:C.net}],
+  s:[S.kinri]},
+ {t:"住宅ローン残高",c:"単位：兆円　開示のある2行",u:"兆",
+  d:[{n:"住信SBI",v:7.7,c:C.net},{n:"ソニー銀行",v:3.65,c:C.net}],
+  s:[S.sbi,S.sony]}
+];
+
+/* ---------- renderers ---------- */
+function barChart(data,unit){
+  const vals=data.map(d=>d.v),min=Math.min(0,...vals),max=Math.max(...vals);
+  const w=720,bh=30,gap=12,padL=150,padR=78,h=data.length*(bh+gap)+6;
+  const x0=padL+(0-min)/(max-min)*(w-padL-padR);
+  let s='<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:auto">';
+  s+='<line x1="'+x0+'" y1="0" x2="'+x0+'" y2="'+(h-6)+'" stroke="#e3e3e6"/>';
+  data.forEach((d,i)=>{
+    const y=i*(bh+gap)+4,xv=padL+(d.v-min)/(max-min)*(w-padL-padR);
+    const bx=Math.min(x0,xv),bw=Math.max(Math.abs(xv-x0),2);
+    s+='<text x="'+(padL-10)+'" y="'+(y+bh/2+5)+'" text-anchor="end" fill="#1d1d1f" font-size="12.5" font-weight="500">'+d.n+'</text>';
+    s+='<rect x="'+bx+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="7" fill="'+d.c+'"/>';
+    const tx=d.v<0?bx-6:bx+bw+6,anc=d.v<0?"end":"start";
+    s+='<text x="'+tx+'" y="'+(y+bh/2+5)+'" text-anchor="'+anc+'" fill="#1d1d1f" font-size="12.5" font-weight="700">'+(d.v<0?"−"+Math.abs(d.v):d.v.toLocaleString())+unit+'</text>';
+  });
+  return s+'</svg>';
+}
+function srcLine(arr){return '出典：'+arr.map(a=>'<a href="'+a[1]+'" target="_blank" rel="noopener">'+a[0]+'</a>').join('　／　');}
+document.getElementById("chart-area").innerHTML=CHARTS.map(ch=>
+  '<div class="chartcard"><h3>'+ch.t+'</h3><div class="cap">'+ch.c+'</div>'+barChart(ch.d,ch.u)+'<div class="src">'+srcLine(ch.s)+'</div></div>'
+).join("");
+
+function card(d){
+  const big=d.big.filter(b=>b[0]).map(b=>'<div><div class="n">'+b[0]+'</div><div class="u">'+b[1]+'</div></div>').join("");
+  const chips=d.chips.map(c=>'<span class="chip">'+c+'</span>').join("");
+  return '<div class="card"><button class="copybtn" data-bank="'+d.n+'" title="コピー">⧉</button>'+
+    '<div class="cat"><i class="dotc" style="background:'+d.col+'"></i>'+d.cat+'</div>'+
+    '<h3>'+d.n+'</h3><div class="tag">'+d.tag+'</div>'+
+    '<div class="bignum">'+big+'</div><div class="chips">'+chips+'</div>'+
+    '<div class="topic">'+d.topic+'</div></div>';
+}
+document.getElementById("mega-cards").innerHTML=MEGA.map(card).join("");
+document.getElementById("net-cards").innerHTML=NET.map(card).join("");
+document.getElementById("chal-cards").innerHTML=CHAL.map(card).join("");
+
+/* ---------- table ---------- */
+const TD={
+"三菱UFJ FG":{p:"1兆8,629億",a:"413",d:"174※",o:"3,300"},
+"三井住友 FG":{p:"1兆1,779億",a:"306",d:"—",o:"—"},
+"みずほ FG":{p:"8,854億",a:"283",d:"—",o:"—"},
+"楽天銀行":{p:"508億",a:"—",d:"13.29",o:"1,763"},
+"住信SBI（d NEOBANK）":{p:"281億",a:"—",d:"11",o:"825"},
+"auじぶん銀行":{p:"147億",a:"—",d:"5.5",o:"714"},
+"PayPay銀行":{p:"81億",a:"—",d:"1.91",o:"900"},
+"ソニー銀行":{p:"155億",a:"—",d:"4.54",o:"200"},
+"みんなの銀行":{p:"−88億",a:"—",d:"0.033",o:"130"}};
+let tb='<thead><tr><th>銀行</th><th>区分</th><th style="text-align:right">純利益(FY24)</th><th style="text-align:right">総資産(兆)</th><th style="text-align:right">預金(兆)</th><th style="text-align:right">口座(万)</th></tr></thead><tbody>';
+ALL.forEach(d=>{const r=TD[d.n];tb+='<tr><td class="bank"><i class="dotc" style="background:'+d.col+'"></i>'+d.n+'</td><td style="color:#6e6e73">'+d.cat+'</td><td class="num">'+r.p+'</td><td class="num">'+r.a+'</td><td class="num">'+r.d+'</td><td class="num">'+r.o+'</td></tr>';});
+document.getElementById("cmp").innerHTML=tb+'</tbody>';
+
+/* ---------- LLM text ---------- */
+function plain(d){
+  const kpi=d.big.filter(b=>b[0]&&b[0]!=="—").map(b=>b[1]+"="+b[0]).join(" / ");
+  return "■ "+d.n+"（"+d.cat+"｜"+d.tag+"）\n 主要指標: "+kpi+
+    "\n 強み: "+d.pos.join("；")+"\n 弱み・課題: "+d.neg.join("；")+
+    "\n 主要サービス: "+d.svc.join("；")+"\n 金利・手数料: "+d.rate+
+    "\n 直近動向・業績: "+d.perf;
+}
+function buildText(p){
+  let t="# 競合現状分析（銀行）IRベース\n出典: 各社IR(2025年3月期)＋NotebookLM「競合現状分析（銀行）」\n\n";
+  t+="## メガバンク\n"+MEGA.map(plain).join("\n\n")+"\n\n## ネット銀行\n"+NET.map(plain).join("\n\n")+"\n\n## デジタルバンク\n"+CHAL.map(plain).join("\n\n")+"\n";
+  if(p)t="あなたは金融アナリストです。以下の銀行競合データ（IRベース）から、(1)メガ vs ネット銀行の競争構造、(2)各社SWOTと脅威度、(3)経済圏競争の勝者予測、(4)経営層への示唆、を日本語で分析してください。\n\n----- データ -----\n\n"+t;
+  return t;
+}
+const ta=document.getElementById("llmText");ta.value=buildText(false);
+
+/* ---------- interactions ---------- */
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".seg button").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll("section").forEach(s=>s.classList.remove("show"));
+  b.classList.add("active");document.getElementById(b.dataset.t).classList.add("show");
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+function copy(text,btn,label){navigator.clipboard.writeText(text).then(()=>{
+  const o=btn.textContent;btn.textContent=label||"✓";btn.classList.add("done");
+  setTimeout(()=>{btn.textContent=o;btn.classList.remove("done");},1500);});}
+document.querySelectorAll(".copybtn").forEach(btn=>btn.onclick=()=>{const d=ALL.find(x=>x.n===btn.dataset.bank);copy(plain(d),btn,"✓");});
+document.getElementById("copyAll").onclick=function(){ta.value=buildText(false);copy(ta.value,this,"✓ コピー済");};
+document.getElementById("copyPrompt").onclick=function(){ta.value=buildText(true);copy(ta.value,this,"✓ コピー済");};
+</script>
+</body>
+</html>
